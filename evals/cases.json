@@ -1,0 +1,86 @@
+[
+  {
+    "id": "restock-overwrites",
+    "bug_class": "wrong operator / overwrite",
+    "bug_report": "After restocking 5 units of SKU A-100 that already had 3 in stock, the dashboard shows 5 units instead of 8.",
+    "expected_file": "inventory.py",
+    "expected_function": "restock"
+  },
+  {
+    "id": "low-stock-boundary",
+    "bug_class": "boundary condition",
+    "bug_report": "Items whose stock is exactly equal to the reorder threshold do not appear in the low-stock alert, but items below it do.",
+    "expected_file": "inventory.py",
+    "expected_function": "low_stock"
+  },
+  {
+    "id": "discount-wrong-value",
+    "bug_class": "wrong formula",
+    "bug_report": "A $50.00 item with a 20% discount code shows a price of $10.00 at checkout instead of $40.00.",
+    "expected_file": "pricing.py",
+    "expected_function": "apply_discount"
+  },
+  {
+    "id": "tax-rounding",
+    "bug_class": "rounding",
+    "bug_report": "Three $0.99 items at 8.25% tax show a cart total of $3.21, but the invoice total says $3.22. Other carts are sometimes off by a cent in the same way.",
+    "expected_file": "pricing.py",
+    "expected_function": "total_with_tax"
+  },
+  {
+    "id": "viewer-can-edit",
+    "bug_class": "authorization",
+    "bug_report": "A user with the viewer role was able to edit a document that belongs to someone else.",
+    "expected_file": "auth.py",
+    "expected_function": "can_edit"
+  },
+  {
+    "id": "session-inverted",
+    "bug_class": "inverted condition",
+    "bug_report": "Users are logged out immediately after logging in, and sessions from last week still work.",
+    "expected_file": "auth.py",
+    "expected_function": "is_session_valid"
+  },
+  {
+    "id": "pagination-offset",
+    "bug_class": "off-by-one",
+    "bug_report": "On the results page, page 1 starts at the 11th result. The first ten results never appear on any page.",
+    "expected_file": "utils.py",
+    "expected_function": "paginate"
+  },
+  {
+    "id": "duration-units",
+    "bug_class": "unit conversion",
+    "bug_report": "Entering a task duration of 2h shows 12 minutes instead of 120 minutes.",
+    "expected_file": "utils.py",
+    "expected_function": "parse_duration"
+  },
+  {
+    "id": "history-n-plus-one",
+    "bug_class": "N+1 query",
+    "bug_report": "The run history page gets slower the more runs a user has. A user with 5 runs sees it load right away, but a user with 300 runs waits several seconds. Server CPU stays low while the page loads.",
+    "expected_file": "history.py",
+    "expected_function": "list_run_history"
+  },
+  {
+    "id": "seat-overbooking",
+    "bug_class": "race condition",
+    "bug_report": "A workshop had a capacity of 3, but 7 students ended up with confirmed seats during the rush of sign-ups right when registration opened. It never happens when sign-ups trickle in one at a time.",
+    "expected_file": "reservations.py",
+    "expected_function": "reserve_seat"
+  },
+  {
+    "id": "stale-tax-rate",
+    "bug_class": "stale cache",
+    "bug_report": "After an admin changed the sales tax rate on the settings page, customers kept being charged the old rate at checkout. The new rate only started applying after the next deploy.",
+    "expected_file": "settings.py",
+    "expected_function": "update_setting"
+  },
+  {
+    "id": "export-missing-auth",
+    "bug_class": "missing authorization check",
+    "bug_report": "A student was able to download another student's progress report by guessing the report number in the web address. Viewing, renaming, and deleting other people's reports is correctly blocked.",
+    "expected_file": "routes.py",
+    "expected_function": "export_report"
+  }
+]

@@ -1,0 +1,156 @@
+{
+  "summary": {
+    "model": "claude-haiku-5-5",
+    "prompt": "basic",
+    "cases": 12,
+    "success_rate": 1.0,
+    "file_accuracy": 1.0,
+    "avg_steps": 3.5
+  },
+  "rows": [
+    {
+      "id": "restock-overwrites",
+      "bug_class": "wrong operator / overwrite",
+      "file_ok": true,
+      "function_ok": true,
+      "success": true,
+      "steps": 3,
+      "predicted_file": "inventory.py",
+      "predicted_function": "restock",
+      "root_cause": "restock() uses assignment (stock[sku] = qty) instead of incrementing the existing count, so restocking 5 units of a SKU that had 3 overwrites the total to 5 rather than producing 8. The existing stock value is discarded.",
+      "error": null
+    },
+    {
+      "id": "low-stock-boundary",
+      "bug_class": "boundary condition",
+      "file_ok": true,
+      "function_ok": true,
+      "success": true,
+      "steps": 3,
+      "predicted_file": "inventory.py",
+      "predicted_function": "low_stock",
+      "root_cause": "The comparison uses a strict less-than (`count < threshold`), so an SKU whose count equals the threshold is excluded. The docstring says the function should return SKUs \"at or below threshold\", so the operator is wrong.",
+      "error": null
+    },
+    {
+      "id": "discount-wrong-value",
+      "bug_class": "wrong formula",
+      "file_ok": true,
+      "function_ok": true,
+      "success": true,
+      "steps": 5,
+      "predicted_file": "pricing.py",
+      "predicted_function": "apply_discount",
+      "root_cause": "apply_discount returns `price * percent / 100`, which is the discount amount, not the price after the discount. For $50 at 20% it returns $10.00, matching the report. The function's docstring says it should return the price after taking percent off. No other code in the repo calls it (checkout.py only calls total_with_tax), so the wrong value is not corrected anywhere downstream.",
+      "error": null
+    },
+    {
+      "id": "tax-rounding",
+      "bug_class": "rounding",
+      "file_ok": true,
+      "function_ok": true,
+      "success": true,
+      "steps": 3,
+      "predicted_file": "pricing.py",
+      "predicted_function": "total_with_tax",
+      "root_cause": "The function rounds each item's taxed price to cents inside the generator (`round(price * (1 + rate), 2)`) before summing, so rounding error accumulates per line. Three $0.99 items at 8.25% each become $1.07 (1.071675 rounded), giving $3.21. The docstring says the total should be \"rounded to cents once at the end\", and the invoice's $3.22 matches the unrounded sum 3.215025 rounded once. The code contradicts its own docstring, so carts with several items can come out a cent low.",
+      "error": null
+    },
+    {
+      "id": "viewer-can-edit",
+      "bug_class": "authorization",
+      "file_ok": true,
+      "function_ok": true,
+      "success": true,
+      "steps": 3,
+      "predicted_file": "auth.py",
+      "predicted_function": "can_edit",
+      "root_cause": "The ownership check returns `doc[\"owner\"]` (the owner's ID, a truthy value) instead of comparing it to the user's ID. So for any user who is not an editor, including viewers, the expression is truthy whenever the document has any owner, and edit permission is granted for every document. The intended check was `doc[\"owner\"] == user[\"id\"]`.",
+      "error": null
+    },
+    {
+      "id": "session-inverted",
+      "bug_class": "inverted condition",
+      "file_ok": true,
+      "function_ok": true,
+      "success": true,
+      "steps": 3,
+      "predicted_file": "auth.py",
+      "predicted_function": "is_session_valid",
+      "root_cause": "The expiry comparison is inverted. The docstring says a session is valid until its expiry time, but the code returns `now > session[\"expires_at\"]`, which is True only after expiry. Fresh sessions are rejected immediately, and expired sessions from last week are accepted.",
+      "error": null
+    },
+    {
+      "id": "pagination-offset",
+      "bug_class": "off-by-one",
+      "file_ok": true,
+      "function_ok": true,
+      "success": true,
+      "steps": 5,
+      "predicted_file": "utils.py",
+      "predicted_function": "paginate",
+      "root_cause": "paginate computes the slice start as `page * per_page`, but its docstring says pages are numbered starting at 1. With page=1 the start index is 10, so the first ten items are skipped and page 1 begins at the 11th result. The correct offset for 1-based pages is `(page - 1) * per_page`.",
+      "error": null
+    },
+    {
+      "id": "duration-units",
+      "bug_class": "unit conversion",
+      "file_ok": true,
+      "function_ok": true,
+      "success": true,
+      "steps": 3,
+      "predicted_file": "utils.py",
+      "predicted_function": "parse_duration",
+      "root_cause": "The hours component is multiplied by 6 instead of 60 when converting to minutes (`int(hours or 0) * 6`). So '2h' yields 2 * 6 = 12 minutes instead of 120.",
+      "error": null
+    },
+    {
+      "id": "history-n-plus-one",
+      "bug_class": "N+1 query",
+      "file_ok": true,
+      "function_ok": true,
+      "success": true,
+      "steps": 4,
+      "predicted_file": "history.py",
+      "predicted_function": "list_run_history",
+      "root_cause": "list_run_history issues one query per run: it calls db.fetch_results(conn, run[\"id\"]) inside the loop over db.fetch_runs results. A user with 300 runs therefore costs 301 SQL round-trips, versus 6 for 5 runs. The time is spent on per-query overhead in the database layer, not computation, which fits the low server CPU. db.py already provides fetch_results_for_runs, a batched lookup, but it is not used here.",
+      "error": null
+    },
+    {
+      "id": "seat-overbooking",
+      "bug_class": "race condition",
+      "file_ok": true,
+      "function_ok": true,
+      "success": true,
+      "steps": 4,
+      "predicted_file": "reservations.py",
+      "predicted_function": "reserve_seat",
+      "root_cause": "reserve_seat checks the seat count (`_seats.get(...) <= 0`) and then decrements it in a separate step, with no lock around the two. It also calls audit.record() in between, which sleeps 10ms to simulate a disk flush. When several sign-ups arrive at once, many threads pass the capacity check before any of them decrements, so more reservations succeed than there are seats (3 seats, 7 confirmed). Sequential sign-ups never overlap in that window, which is why the bug only shows up in bursts.",
+      "error": null
+    },
+    {
+      "id": "stale-tax-rate",
+      "bug_class": "stale cache",
+      "file_ok": true,
+      "function_ok": true,
+      "success": true,
+      "steps": 3,
+      "predicted_file": "settings.py",
+      "predicted_function": "update_setting",
+      "root_cause": "get_setting() caches each value in _cache on first read, but update_setting() only writes to _store and never invalidates or updates _cache. After the admin changes tax_rate, checkout_total() keeps getting the stale cached rate until the process restarts (the deploy clears the in-memory cache), which matches the report.",
+      "error": null
+    },
+    {
+      "id": "export-missing-auth",
+      "bug_class": "missing authorization check",
+      "file_ok": true,
+      "function_ok": true,
+      "success": true,
+      "steps": 3,
+      "predicted_file": "routes.py",
+      "predicted_function": "export_report",
+      "root_cause": "export_report loads the report with _load and returns its title and body without calling require_owner(user, report). get_report, rename_report, and delete_report all perform that check, so only the download path lets any signed-in user read another student's report by guessing its id.",
+      "error": null
+    }
+  ]
+}

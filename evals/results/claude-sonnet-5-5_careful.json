@@ -1,0 +1,156 @@
+{
+  "summary": {
+    "model": "claude-sonnet-5-5",
+    "prompt": "careful",
+    "cases": 12,
+    "success_rate": 1.0,
+    "file_accuracy": 1.0,
+    "avg_steps": 3.5
+  },
+  "rows": [
+    {
+      "id": "restock-overwrites",
+      "bug_class": "wrong operator / overwrite",
+      "file_ok": true,
+      "function_ok": true,
+      "success": true,
+      "steps": 3,
+      "predicted_file": "inventory.py",
+      "predicted_function": "restock",
+      "root_cause": "restock assigns stock[sku] = qty, which overwrites the existing count instead of adding to it. Restocking 5 units onto 3 gives 5, not 8.",
+      "error": null
+    },
+    {
+      "id": "low-stock-boundary",
+      "bug_class": "boundary condition",
+      "file_ok": true,
+      "function_ok": true,
+      "success": true,
+      "steps": 3,
+      "predicted_file": "inventory.py",
+      "predicted_function": "low_stock",
+      "root_cause": "low_stock filters with `count < threshold`, which is a strict comparison. Its docstring says \"at or below threshold\", so items whose count equals the threshold are left out.",
+      "error": null
+    },
+    {
+      "id": "discount-wrong-value",
+      "bug_class": "wrong formula",
+      "file_ok": true,
+      "function_ok": true,
+      "success": true,
+      "steps": 3,
+      "predicted_file": "pricing.py",
+      "predicted_function": "apply_discount",
+      "root_cause": "apply_discount returns price * percent / 100, which is the discount amount, not the discounted price. For $50 at 20% it returns $10 instead of $40.",
+      "error": null
+    },
+    {
+      "id": "tax-rounding",
+      "bug_class": "rounding",
+      "file_ok": true,
+      "function_ok": true,
+      "success": true,
+      "steps": 6,
+      "predicted_file": "pricing.py",
+      "predicted_function": "total_with_tax",
+      "root_cause": "total_with_tax rounds each item's taxed price to cents (round(price * (1 + rate), 2)) before summing. That contradicts its docstring, which says to round once at the end. The per-item rounding errors add up. For three $0.99 items, each becomes 1.07, so the total is 3.21. The exact total is 3.215025, which rounds to 3.22.",
+      "error": null
+    },
+    {
+      "id": "viewer-can-edit",
+      "bug_class": "authorization",
+      "file_ok": true,
+      "function_ok": true,
+      "success": true,
+      "steps": 4,
+      "predicted_file": "auth.py",
+      "predicted_function": "can_edit",
+      "root_cause": "can_edit returns `user[\"role\"] == \"editor\" or doc[\"owner\"]`. The second operand is only the owner value, not a comparison with the user. Any document that has an owner is truthy, so non-editors such as viewers pass the check for other people's documents.",
+      "error": null
+    },
+    {
+      "id": "session-inverted",
+      "bug_class": "inverted condition",
+      "file_ok": true,
+      "function_ok": true,
+      "success": true,
+      "steps": 3,
+      "predicted_file": "auth.py",
+      "predicted_function": "is_session_valid",
+      "root_cause": "is_session_valid returns `now > session[\"expires_at\"]`, which is true only when the session has expired. The check is inverted. New sessions are reported invalid, so users are logged out right after login. Old expired sessions are reported valid.",
+      "error": null
+    },
+    {
+      "id": "pagination-offset",
+      "bug_class": "off-by-one",
+      "file_ok": true,
+      "function_ok": true,
+      "success": true,
+      "steps": 3,
+      "predicted_file": "utils.py",
+      "predicted_function": "paginate",
+      "root_cause": "paginate documents 1-based pages but computes start = page * per_page. That treats the page number as 0-based, so page 1 starts at index 10 and the first ten items are skipped.",
+      "error": null
+    },
+    {
+      "id": "duration-units",
+      "bug_class": "unit conversion",
+      "file_ok": true,
+      "function_ok": true,
+      "success": true,
+      "steps": 3,
+      "predicted_file": "utils.py",
+      "predicted_function": "parse_duration",
+      "root_cause": "parse_duration multiplies hours by 6 instead of 60 when it converts to minutes (`int(hours or 0) * 6`). So \"2h\" gives 12 minutes.",
+      "error": null
+    },
+    {
+      "id": "history-n-plus-one",
+      "bug_class": "N+1 query",
+      "file_ok": true,
+      "function_ok": true,
+      "success": true,
+      "steps": 4,
+      "predicted_file": "history.py",
+      "predicted_function": "list_run_history",
+      "root_cause": "list_run_history has an N+1 query pattern. It calls db.fetch_results once for each run inside the loop, so a user with 300 runs triggers 301 queries. Each query adds latency, and the work is I/O-bound, which is why CPU stays low.",
+      "error": null
+    },
+    {
+      "id": "seat-overbooking",
+      "bug_class": "race condition",
+      "file_ok": true,
+      "function_ok": true,
+      "success": true,
+      "steps": 4,
+      "predicted_file": "reservations.py",
+      "predicted_function": "reserve_seat",
+      "root_cause": "reserve_seat checks seats > 0, then calls the slow audit.record (a sleep that simulates a disk flush) before it decrements. Concurrent requests all pass the check before any of them decrements, so more seats are granted than the capacity allows. There is no lock, so the check and the decrement are not atomic. Sequential sign-ups never overlap, so the bug doesn't show up for them.",
+      "error": null
+    },
+    {
+      "id": "stale-tax-rate",
+      "bug_class": "stale cache",
+      "file_ok": true,
+      "function_ok": true,
+      "success": true,
+      "steps": 3,
+      "predicted_file": "settings.py",
+      "predicted_function": "update_setting",
+      "root_cause": "update_setting writes only to _store and never invalidates or updates _cache. get_setting returns the cached value after the first read, so checkout keeps using the old tax rate until the process restarts.",
+      "error": null
+    },
+    {
+      "id": "export-missing-auth",
+      "bug_class": "missing authorization check",
+      "file_ok": true,
+      "function_ok": true,
+      "success": true,
+      "steps": 3,
+      "predicted_file": "routes.py",
+      "predicted_function": "export_report",
+      "root_cause": "export_report loads the report but never calls require_owner(user, report). Any signed-in user who guesses a report id can download another user's report. The get, rename and delete handlers all make that check.",
+      "error": null
+    }
+  ]
+}
